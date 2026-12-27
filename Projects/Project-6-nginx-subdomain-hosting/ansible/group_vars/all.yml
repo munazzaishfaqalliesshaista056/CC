@@ -1,0 +1,27 @@
+
+sites:
+
+  - name: site1
+
+    domain: site1.project6.test
+
+    docroot: /var/www/project6/site1
+
+    marker: PROJECT6-SITE1
+
+  - name: site2
+
+    domain: site2.project6.test
+
+    docroot: /var/www/project6/site2
+
+    marker: PROJECT6-SITE2
+
+  - name: site3
+
+    domain: site3.project6.test
+
+    docroot: /var/www/project6/site3
+
+    marker: PROJECT6-SITE3
+
