@@ -1,0 +1,93 @@
+
+---
+
+- name: Update apt cache and install Nginx
+
+  ansible.builtin.apt:
+
+    name: nginx
+
+    state: present
+
+    update_cache: true
+
+
+
+- name: Create document root directories for all 3 sites
+
+  ansible.builtin.file:
+
+    path: "{{ item.docroot }}"
+
+    state: directory
+
+    owner: www-data
+
+    group: www-data
+
+    mode: "0755"
+
+  loop: "{{ sites }}"
+
+
+
+- name: Copy colored index.html files for each site
+
+  ansible.builtin.copy:
+
+    src: "{{ item.name }}/index.html"
+
+    dest: "{{ item.docroot }}/index.html"
+
+    owner: www-data
+
+    group: www-data
+
+    mode: "0644"
+
+  loop: "{{ sites }}"
+
+
+
+- name: Deploy Nginx virtual host configs from template
+
+  ansible.builtin.template:
+
+    src: vhost.conf.j2
+
+    dest: "/etc/nginx/sites-available/{{ item.name }}.conf"
+
+    mode: "0644"
+
+  loop: "{{ sites }}"
+
+  notify: Reload Nginx
+
+
+
+- name: Enable all 3 Nginx sites
+
+  ansible.builtin.file:
+
+    src: "/etc/nginx/sites-available/{{ item.name }}.conf"
+
+    dest: "/etc/nginx/sites-enabled/{{ item.name }}.conf"
+    state: link
+  loop: "{{ sites }}"
+  notify: Reload Nginx
+
+- name: Disable default Nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Validate Nginx configuration syntax
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Ensure Nginx service is started and enabled
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
