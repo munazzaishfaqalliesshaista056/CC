@@ -1,6 +1,3 @@
-Yeh aapka final, clean `README.md` hai — seedha copy karke GitHub par `Projects/Project-6-nginx-subdomain-hosting/README.md` mein paste kar dein (sirf copy karne wala code block clean rakha hai taake markdown kharab na ho):
-
-```markdown
 # Project 6: Three Websites on One EC2 Instance with Nginx Subdomains
 
 * **Group Members:** Munazza Ishfaq Allies Shaista (`fa24b1-se-056`), Hifza Shakeel (`fa24b1-se-052`)
@@ -43,15 +40,12 @@ Project-6-nginx-subdomain-hosting/
     ├── main.tf
     ├── outputs.tf
     └── modules/{network,web}/
-
 ```
 
 ## Name Resolution Method
-
 Local `/etc/hosts` entries (or `curl --resolve`) map all three RFC 2606 `.test` subdomains to the same EC2 public IPv4 address. On HTTP port 80, Nginx inspects the `Host` header, matches the corresponding `server_name` block, and serves files from that site's isolated document root. Any unconfigured hostname or direct IP request hits `00-default-404.conf` and returns `HTTP 404`.
 
 ## One-Command Deployment
-
 Terraform automatically generates `ansible/inventory.ini`, waits for SSH and `cloud-init` readiness via `remote-exec`, triggers the Ansible playbook, and executes `scripts/verify-sites.sh`.
 
 ```bash
@@ -59,44 +53,32 @@ terraform -chdir=terraform fmt -check -recursive
 terraform -chdir=terraform init
 terraform -chdir=terraform validate
 terraform -chdir=terraform apply -auto-approve
-
 ```
 
 ## Verification & Change Drill
-
 Run the automated verification script to confirm all three subdomains return `HTTP 200` with their unique markers and `unknown.project6.test` returns `HTTP 404`:
 
 ```bash
 bash scripts/verify-sites.sh <EC2_PUBLIC_IP>
-
 ```
 
 Independent site isolation was verified by updating only `ansible/roles/nginx_sites/files/site2/index.html`, re-running Ansible (`changed=1`), and comparing SHA-256 hashes before and after—confirming only Site 2 changed while Site 1 and Site 3 remained byte-for-byte identical.
 
 ## Per-Site Logging & Idempotency
-
 Each virtual host writes to its own dedicated log files under `/var/log/nginx/` (`site1_access.log`, `site2_access.log`, `site3_access.log`, and matching error logs). Re-running the playbook with no changes confirmed `changed=0` across all tasks.
 
 ## Security Choices
-
 * **Network Least Privilege:** Security Group inbound rules for SSH (port 22) and HTTP (port 80) are restricted to authorized `/32` IPv4 addresses instead of `0.0.0.0/0`.
 * **File Permissions:** Web files under `/var/www/project6/site1..3` use ownership `www-data:www-data` with mode `0755` for directories and `0644` for files.
 * **Secret Hygiene:** SSH private keys (`~/.ssh/project6_key`), `terraform.tfvars`, `*.tfstate`, `.terraform/`, and the auto-generated `ansible/inventory.ini` are excluded via `.gitignore`.
 
 ## Limitations
-
 This lab intentionally uses plain HTTP (port 80) and local `.test` hostnames without AWS Route 53 or TLS certificates. Production hosting would require a registered domain, public DNS records (`A`/`CNAME`), and HTTPS via Let's Encrypt or AWS ACM.
 
 ## Resource Cleanup
-
 After verification, destroy all AWS resources and remove local `/etc/hosts` entries:
 
 ```bash
 terraform -chdir=terraform destroy -auto-approve
 sudo sed -i '/project6\.test/d' /etc/hosts
-
-```
-
-```
-
 ```
