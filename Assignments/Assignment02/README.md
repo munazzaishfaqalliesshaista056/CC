@@ -1,4 +1,4 @@
-```markdown
+markdown
 # Assignment 02: Multi-Tier Web Stack with Terraform and Nginx
 
 ## 1. Architecture Overview
